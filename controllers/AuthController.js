@@ -11,38 +11,36 @@ dotenv.config();
 const SECRET_KEY = process.env.SECRET_KEY;
 
 class AuthController {
-     async register(req, res) {
+   async register(req, res) {
+    try {
+        const { nombre, email, password } = req.body;
 
-        try {
-            const {nombre, email, password, role} = req.body;
-
-            if (!nombre || !email || !password) {
-                return res.status(400).json({message: 'Faltan campos obligatorios'});
-            }
-
-        //Verificar usuario ya no está registrado
-            const usuarioExistente = await Usuario.findOne({email});
-            if (usuarioExistente) {
-                return res.status(400).json({message: 'Ya existe ese usuario'});
-            }
-
-            const passwordHash = await bcrypt.hash(password, 10);
-
-            const nuevoUsuario = await Usuario.create({
-                nombre,
-                email,
-                password: passwordHash,
-                role
-            });
-
-            res.status(201).json({
-                message: 'Usuario registrado correctamente',
-                data: {id: nuevoUsuario._id, nombre: nuevoUsuario.nombre, email: nuevoUsuario.email, role: nuevoUsuario.role}
-            });
-        } catch (error) {
-            res.status(500).json({message: 'Error al registrar el usuario', error: error.message});
+        if (!nombre || !email || !password) {
+            return res.status(400).json({ message: 'Faltan campos obligatorios' });
         }
+
+    //verificar que el usuario ya no exista    
+        const usuarioExistente = await Usuario.findOne({ email });
+        if (usuarioExistente) {
+            return res.status(400).json({ message: 'Ya existe un usuario con ese email' });
+        }
+
+        const passwordHash = await bcrypt.hash(password, 10);
+        const nuevoUsuario = await Usuario.create({ nombre, email, password: passwordHash });
+
+        res.status(201).json({
+            message: 'Usuario registrado correctamente',
+            data: {
+                id: nuevoUsuario._id,
+                nombre: nuevoUsuario.nombre,
+                email: nuevoUsuario.email,
+                role: nuevoUsuario.role
+            }
+        });
+    } catch (error) {
+        res.status(500).json({ message: 'Error al registrar el usuario', error: error.message });
     }
+}
 
     async login(req, res) {
 
