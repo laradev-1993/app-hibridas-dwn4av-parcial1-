@@ -33,9 +33,14 @@ class TurnoController{
         }
     }
 
-    async getById(req, res){
+       async getById(req, res){
         try {
             const {id} = req.params;
+
+            if (!mongoose.isValidObjectId(id)) {
+                return res.status(400).json({message: 'El ID no tiene un formato válido'});
+            }
+
             const turno = await Turno.findById(id).populate('paciente');
 
             if(!turno){
@@ -161,9 +166,14 @@ class TurnoController{
         }
 
 
-    async update(req, res) {
+      async update(req, res) {
         try {
             const {id} = req.params;
+
+            if (!mongoose.isValidObjectId(id)) {
+                return res.status(400).json({message: 'El id no tiene un formato válido'});
+            }
+
             const turnoActualizado = await Turno.findByIdAndUpdate(id, req.body, {new: true, runValidators: true});
 
             if (!turnoActualizado){
@@ -177,10 +187,14 @@ class TurnoController{
         }
     }
 
-
-    async delete(req, res) {
+       async delete(req, res) {
         try {
                 const {id} = req.params;
+
+                if (!mongoose.isValidObjectId(id)) {
+                    return res.status(400).json({message: 'El id no tiene un formato válido'});
+                }
+
                 const turnoEliminado = await Turno.findByIdAndDelete(id);
 
 

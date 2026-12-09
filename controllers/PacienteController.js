@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import Paciente from "../models/Paciente.js";
 import Turno from '../models/Turno.js';
 
@@ -28,10 +29,15 @@ class PacienteController{
         }
     }
 
-    async getById(req, res){
+       async getById(req, res){
         try {
             
             const {id} = req.params;
+
+            if (!mongoose.isValidObjectId(id)) {
+                return res.status(400).json({message: 'El ID no tiene un formato válido'});
+            }
+
             const paciente = await Paciente.findById(id);
 
                 if(!paciente){
@@ -90,9 +96,14 @@ class PacienteController{
     }
 }
 
-    async update(req, res){
+       async update(req, res){
         try {
             const {id} = req.params;
+
+            if (!mongoose.isValidObjectId(id)) {
+                return res.status(400).json({message: 'El ID no tiene un formato válido'});
+            }
+
              const pacienteActualizado = await Paciente.findByIdAndUpdate(id, req.body, {new: true, runValidators: true});
 
               if (!pacienteActualizado) {
@@ -104,13 +115,16 @@ class PacienteController{
         } catch (error) {
             res.status(500).json({message: 'error al alctualizar el paciente', error: error.message});
         }
-    }    
-
+    }
 
 
     async delete(req, res) {
     try {
         const {id} = req.params;
+
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({message: 'El ID no tiene un formato válido'});
+        }
 
         const turnosAsociados = await Turno.find({paciente: id});
 

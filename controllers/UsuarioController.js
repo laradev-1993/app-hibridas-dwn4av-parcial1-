@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import bcrypt from 'bcrypt';
 import Usuario from "../models/Usuario.js";
 
@@ -16,9 +17,14 @@ class UsuarioController{
     }
 
 
-     async getById(req, res) {
+       async getById(req, res) {
         try {
             const {id} = req.params;
+
+            if (!mongoose.isValidObjectId(id)) {
+                return res.status(400).json({message: 'El id no tiene un formato válido'});
+            }
+
             const usuario = await Usuario.findById(id).select('nombre email');
 
                 if (!usuario) {
@@ -52,13 +58,22 @@ class UsuarioController{
 
         } catch (error) {
 
+             if (error.name === 'ValidationError') {
+                return res.status(400).json({message: Object.values(error.errors)[0].message});
+            }
+
             res.status(500).json({message: 'Error al crear el usuario', error: error.message});
         }
     }
 
-    async update(req, res){
+       async update(req, res){
         try {
             const {id} = req.params;
+
+            if (!mongoose.isValidObjectId(id)) {
+                return res.status(400).json({message: 'El id no tiene un formato válido'});
+            }
+
             const {nombre, email, password} = req.body;
 
             const datosActualizados = {nombre, email};
@@ -76,14 +91,20 @@ class UsuarioController{
             res.json({message: 'Usuario actualizado correctamente', data: usuarioActualizado});
 
         } catch (error) {
-
+            if (error.name === 'ValidationError') {
+                return res.status(400).json({message: Object.values(error.errors)[0].message});
+            }
             res.status(500).json({message: 'Error al actualizar el usuario', error: error.message});
         }
     }
 
-    async delete(req, res) {
+        async delete(req, res) {
         try {
             const {id} = req.params;
+
+            if (!mongoose.isValidObjectId(id)) {
+                return res.status(400).json({message: 'El id no tiene un formato válido'});
+            }
 
             const usuarioEliminado = await Usuario.findByIdAndDelete(id);
 
