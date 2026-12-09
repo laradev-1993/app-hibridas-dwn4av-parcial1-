@@ -40,7 +40,8 @@ class UsuarioController{
         }
     }
 
-     async create(req, res){
+
+    async create(req, res){
         try {
 
             const {nombre, email, password} = req.body;
@@ -49,36 +50,61 @@ class UsuarioController{
                     return res.status(400).json({message: 'Faltan campos obligatorios'});
                 }
 
+                if (typeof nombre !== 'string' || typeof email !== 'string' || typeof password !== 'string') {
+                    return res.status(400).json({message: 'nombre, email y password deben ser texto'});
+                }
+
+            const emailNormalizado = email.trim().toLowerCase();
+
+            const usuarioExistente = await Usuario.findOne({email: emailNormalizado});
+                if (usuarioExistente) {
+                    return res.status(409).json({message: 'Ya existe un usuario con ese email'});
+                }
+
             const passwordHash = await bcrypt.hash(password, 10);
 
-            const nuevoUsuario = await Usuario.create({nombre, email, password: passwordHash});
+            const nuevoUsuario = await Usuario.create({nombre, email: emailNormalizado, password: passwordHash});
 
             res.status(201).json({message: 'el usuario fue creado correctamente', data: {id: nuevoUsuario._id, nombre: nuevoUsuario.nombre, email: nuevoUsuario.email}});
 
 
         } catch (error) {
-
-             if (error.name === 'ValidationError') {
+            if (error.name === 'ValidationError') {
                 return res.status(400).json({message: Object.values(error.errors)[0].message});
             }
-
             res.status(500).json({message: 'Error al crear el usuario', error: error.message});
         }
     }
 
-       async update(req, res){
+    async update(req, res){
         try {
             const {id} = req.params;
 
             if (!mongoose.isValidObjectId(id)) {
-                return res.status(400).json({message: 'El id no tiene un formato válido'});
+                return res.status(400).json({message: 'El ID no tiene un formato válido'});
             }
 
             const {nombre, email, password} = req.body;
+            const datosActualizados = {};
 
-            const datosActualizados = {nombre, email};
+                if (nombre !== undefined) {
+                    if (typeof nombre !== 'string' || !nombre.trim()) {
+                        return res.status(400).json({message: 'nombre debe ser un texto no vacío'});
+                    }
+                    datosActualizados.nombre = nombre.trim();
+                }
 
-                if (password){
+                if (email !== undefined) {
+                    if (typeof email !== 'string') {
+                        return res.status(400).json({message: 'email debe ser texto'});
+                    }
+                    datosActualizados.email = email.trim().toLowerCase();
+                }
+
+                if (password !== undefined) {
+                    if (typeof password !== 'string' || !password) {
+                        return res.status(400).json({message: 'password debe ser un texto no vacío'});
+                    }
                     datosActualizados.password = await bcrypt.hash(password, 10);
                 }
 
@@ -94,11 +120,14 @@ class UsuarioController{
             if (error.name === 'ValidationError') {
                 return res.status(400).json({message: Object.values(error.errors)[0].message});
             }
+            if (error.code === 11000) {
+                return res.status(409).json({message: 'Ya existe un usuario con ese email'});
+            }
             res.status(500).json({message: 'Error al actualizar el usuario', error: error.message});
         }
     }
 
-        async delete(req, res) {
+    async delete(req, res) {
         try {
             const {id} = req.params;
 

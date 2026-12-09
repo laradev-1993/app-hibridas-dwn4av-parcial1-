@@ -11,44 +11,45 @@ dotenv.config();
 const SECRET_KEY = process.env.SECRET_KEY;
 
 class AuthController {
-   async register(req, res) {
-    try {
-        const { nombre, email, password } = req.body;
 
-        if (!nombre || !email || !password) {
-            return res.status(400).json({ message: 'Faltan campos obligatorios' });
-        }
+    async register(req, res) {
+        try {
+            const { nombre, email, password } = req.body;
 
-        if (typeof email !== 'string') {
-            return res.status(400).json({ message: 'El email debe ser texto' });
-        }
-
-        const emailNormalizado = email.trim().toLowerCase();
-
-    //verificar que el usuario ya no exista    
-        const usuarioExistente = await Usuario.findOne({ email: emailNormalizado });
-        if (usuarioExistente) {
-            return res.status(400).json({ message: 'Ya existe un usuario con ese email' });
-        }
-
-        const passwordHash = await bcrypt.hash(password, 10);
-        const nuevoUsuario = await Usuario.create({ nombre, email: emailNormalizado, password: passwordHash });
-
-        res.status(201).json({
-            message: 'Usuario registrado correctamente',
-            data: {
-                id: nuevoUsuario._id,
-                nombre: nuevoUsuario.nombre,
-                email: nuevoUsuario.email,
-                role: nuevoUsuario.role
+            if (!nombre || !email || !password) {
+                return res.status(400).json({ message: 'Faltan campos obligatorios' });
             }
-        });
-    } catch (error) {
-        if (error.name === 'ValidationError') {
-            return res.status(400).json({ message: Object.values(error.errors)[0].message });
+
+            if (typeof nombre !== 'string' || typeof email !== 'string' || typeof password !== 'string') {
+                return res.status(400).json({ message: 'nombre, email y password deben ser texto' });
+            }
+
+            const emailNormalizado = email.trim().toLowerCase();
+
+        //verificar que el usuario ya no exista    
+            const usuarioExistente = await Usuario.findOne({ email: emailNormalizado });
+            if (usuarioExistente) {
+                return res.status(409).json({ message: 'Ya existe un usuario con ese email' });
+            }
+
+            const passwordHash = await bcrypt.hash(password, 10);
+            const nuevoUsuario = await Usuario.create({ nombre, email: emailNormalizado, password: passwordHash });
+
+            res.status(201).json({
+                message: 'Usuario registrado correctamente',
+                data: {
+                    id: nuevoUsuario._id,
+                    nombre: nuevoUsuario.nombre,
+                    email: nuevoUsuario.email,
+                    role: nuevoUsuario.role
+                }
+            });
+        } catch (error) {
+            if (error.name === 'ValidationError') {
+                return res.status(400).json({ message: Object.values(error.errors)[0].message });
+            }
+            res.status(500).json({ message: 'Error al registrar el usuario', error: error.message });
         }
-        res.status(500).json({ message: 'Error al registrar el usuario', error: error.message });
-    }
 }
 
     async login(req, res) {
@@ -60,8 +61,8 @@ class AuthController {
                 return res.status(400).json({message: 'Faltan campos obligatorios'});
             }
 
-            if (typeof email !== 'string') {
-                return res.status(400).json({message: 'El email debe ser texto'});
+            if (typeof email !== 'string' || typeof password !== 'string') {
+                return res.status(400).json({message: 'email y password deben ser texto'});
             }
 
             //Chequear si el mail existe

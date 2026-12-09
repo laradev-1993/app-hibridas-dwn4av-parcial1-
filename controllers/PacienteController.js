@@ -13,6 +13,9 @@ class PacienteController{
                 }
 
                 if(edad){
+                    if (isNaN(Number(edad))) {
+                        return res.status(400).json({message: 'edad debe ser un número'});
+                    }
                     filtro.edad = Number(edad);
                 }
 
@@ -22,7 +25,7 @@ class PacienteController{
               } 
             
             const pacientes = await Paciente.find(filtro);
-            res.json({ message: 'Los pacientes fueron obtenidos corrctamente', data: pacientes});
+            res.json({ message: 'Los pacientes fueron obtenidos correctamente', data: pacientes});
   
         } catch (error) {
             res.status(500).json({message: 'Error al obtener pacientes', error: error.message});
@@ -79,6 +82,12 @@ class PacienteController{
             });
         }
 
+        if (edad < 0) {
+            return res.status(400).json({
+                message: 'edad no puede ser negativa'
+            });
+        }
+
         const nuevoPaciente = await Paciente.create({
             nombreCompleto, edad, telefono, obraSocial
         });
@@ -88,10 +97,13 @@ class PacienteController{
             data: nuevoPaciente
         });
 
-    } catch (error) {
-        res.status(500).json({
-            message: 'Error al crear el paciente',
-            error: error.message
+       } catch (error) {
+            if (error.name === 'ValidationError') {
+                return res.status(400).json({message: Object.values(error.errors)[0].message});
+            }
+            res.status(500).json({
+                message: 'Error al crear el paciente',
+                error: error.message
         });
     }
 }
@@ -101,18 +113,58 @@ class PacienteController{
             const {id} = req.params;
 
             if (!mongoose.isValidObjectId(id)) {
-                return res.status(400).json({message: 'El ID no tiene un formato válido'});
+                return res.status(400).json({message: 'El id no tiene un formato válido'});
             }
 
-             const pacienteActualizado = await Paciente.findByIdAndUpdate(id, req.body, {new: true, runValidators: true});
+            const {nombreCompleto, edad, telefono, obraSocial} = req.body;
+            const cambios = {};
 
-              if (!pacienteActualizado) {
+            if (nombreCompleto !== undefined) {
+                if (typeof nombreCompleto !== 'string' || !nombreCompleto.trim()) {
+                    return res.status(400).json({message: 'nombreCompleto debe ser un texto no vacío'});
+                }
+                cambios.nombreCompleto = nombreCompleto.trim();
+            }
+
+            if (telefono !== undefined) {
+                if (typeof telefono !== 'string' || !telefono.trim()) {
+                    return res.status(400).json({message: 'telefono debe ser un texto no vacío'});
+                }
+                cambios.telefono = telefono.trim();
+            }
+
+            if (obraSocial !== undefined) {
+                if (typeof obraSocial !== 'string' || !obraSocial.trim()) {
+                    return res.status(400).json({message: 'obraSocial debe ser un texto no vacío'});
+                }
+                cambios.obraSocial = obraSocial.trim();
+            }
+
+            if (edad !== undefined) {
+                if (typeof edad !== 'number') {
+                    return res.status(400).json({message: 'edad debe ser un número'});
+                }
+                if (edad < 0) {
+                    return res.status(400).json({message: 'edad no puede ser negativa'});
+                }
+                cambios.edad = edad;
+            }
+
+            const pacienteActualizado = await Paciente.findByIdAndUpdate(id, cambios, {new: true, runValidators: true});
+
+            if (!pacienteActualizado) {
                 return res.status(404).json({message: 'Paciente no encontrado'});
             }
 
             res.json({message: 'Paciente actualizado correctamente', data: pacienteActualizado});
 
         } catch (error) {
+            if (error.name === 'ValidationError') {
+                return res.status(400).json({message: Object.values(error.errors)[0].message});
+            }
+            if (error.name === 'CastError') {
+                return res.status(400).json({message: 'Alguno de los datos enviados tiene un tipo incorrecto'});
+            }
             res.status(500).json({message: 'error al alctualizar el paciente', error: error.message});
         }
     }

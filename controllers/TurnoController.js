@@ -4,16 +4,23 @@ import mongoose from 'mongoose';
 
 class TurnoController{
 
-    async getAll(req, res){
+        async getAll(req, res){
         try {
             const {estadoTurno, fecha} = req.query;
             const filtro = {};
 
                 if(estadoTurno){
+                    const estadosValidos = ['Pendiente', 'Confirmado', 'Cancelado', 'Completado'];
+                    if (!estadosValidos.includes(estadoTurno)) {
+                        return res.status(400).json({message: 'estadoTurno no es un valor válido'});
+                    }
                     filtro.estadoTurno = estadoTurno;
                 }
 
                 if(fecha){
+                    if (isNaN(Date.parse(fecha))) {
+                        return res.status(400).json({message: 'fecha no es una fecha válida'});
+                    }
 
                     const inicioDelDia = new Date(fecha);
                     const finDelDia = new Date(fecha);
@@ -131,6 +138,12 @@ class TurnoController{
                         });
                     }
 
+                    if (edad < 0) {
+                        return res.status(400).json({
+                            message: 'edad del paciente no puede ser negativa'
+                        });
+                    }
+
                     const nuevoPaciente = await Paciente.create({
                         nombreCompleto, edad, telefono, obraSocial
                     });
@@ -158,6 +171,9 @@ class TurnoController{
                 });
 
             } catch (error) {
+                if (error.name === 'ValidationError') {
+                    return res.status(400).json({message: Object.values(error.errors)[0].message});
+                }
                 res.status(500).json({
                     message: 'Error al crear el turno',
                     error: error.message
@@ -166,7 +182,7 @@ class TurnoController{
         }
 
 
-      async update(req, res) {
+     async update(req, res) {
         try {
             const {id} = req.params;
 
@@ -174,7 +190,46 @@ class TurnoController{
                 return res.status(400).json({message: 'El id no tiene un formato válido'});
             }
 
-            const turnoActualizado = await Turno.findByIdAndUpdate(id, req.body, {new: true, runValidators: true});
+            const {profesional, fechaHora, motivoConsulta, estadoTurno, primeraVez} = req.body;
+            const cambios = {};
+
+            if (profesional !== undefined) {
+                if (typeof profesional !== 'string' || !profesional.trim()) {
+                    return res.status(400).json({message: 'profesional debe ser un texto no vacío'});
+                }
+                cambios.profesional = profesional.trim();
+            }
+
+            if (motivoConsulta !== undefined) {
+                if (typeof motivoConsulta !== 'string' || !motivoConsulta.trim()) {
+                    return res.status(400).json({message: 'motivoConsulta debe ser un texto no vacío'});
+                }
+                cambios.motivoConsulta = motivoConsulta.trim();
+            }
+
+            if (fechaHora !== undefined) {
+                if (isNaN(Date.parse(fechaHora))) {
+                    return res.status(400).json({message: 'fechaHora no es una fecha válida'});
+                }
+                cambios.fechaHora = fechaHora;
+            }
+
+            const estadosValidos = ['Pendiente', 'Confirmado', 'Cancelado', 'Completado'];
+            if (estadoTurno !== undefined) {
+                if (!estadosValidos.includes(estadoTurno)) {
+                    return res.status(400).json({message: 'estadoTurno no es un valor válido'});
+                }
+                cambios.estadoTurno = estadoTurno;
+            }
+
+            if (primeraVez !== undefined) {
+                if (typeof primeraVez !== 'boolean') {
+                    return res.status(400).json({message: 'primeraVez debe ser booleano'});
+                }
+                cambios.primeraVez = primeraVez;
+            }
+
+            const turnoActualizado = await Turno.findByIdAndUpdate(id, cambios, {new: true, runValidators: true});
 
             if (!turnoActualizado){
                 return res.status(404).json({message: 'Turno no encontrado'});
@@ -183,6 +238,12 @@ class TurnoController{
             res.json({message: 'Turno actualizado correctamente', data: turnoActualizado});
             
         } catch (error) {
+            if (error.name === 'ValidationError') {
+                return res.status(400).json({message: Object.values(error.errors)[0].message});
+            }
+            if (error.name === 'CastError') {
+                return res.status(400).json({message: 'Alguno de los datos enviados tiene un tipo incorrecto'});
+            }
             res.status(500).json({message: 'Hubo un error al actualizar el turno', error: error.message});
         }
     }
